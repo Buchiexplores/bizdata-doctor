@@ -20,7 +20,14 @@ class CSVConnector(Connector):
         low = source.lower()
         return low.endswith((".csv", ".tsv", ".csv.gz", ".tsv.gz")) or source == "-"
 
-    def read(self, source: str, *, sample: int | None = None) -> pd.DataFrame:
+    def read(
+        self,
+        source: str,
+        *,
+        sample: int | None = None,
+        table: str | None = None,
+        query: str | None = None,
+    ) -> pd.DataFrame:
         sep = "\t" if ".tsv" in source.lower() else ","
         nrows = sample if sample else DEFAULT_MAX_ROWS
         try:

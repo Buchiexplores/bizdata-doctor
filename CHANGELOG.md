@@ -6,7 +6,20 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-### Added
+### Added (second iteration — enterprise features)
+- **Database connectors** (`[sql]` extra): SQLAlchemy (Postgres/MySQL/SQLite) and DuckDB, via
+  `--table`/`--query`; read-only enforced, SQL-identifier validation, credentials never logged.
+- **Baselines & drift** (`--baseline`): schema drift (columns added/removed, type changes), volume
+  anomalies, and score regressions emitted as findings.
+- **Suppressions** (`.bizdataignore` / `--suppressions` / `--no-suppress`): reason-required,
+  optional-expiry suppression of accepted findings before scoring.
+- **MCP HTTP auth**: bearer-token middleware; non-loopback binds refused without `--auth-token`.
+- **Sample data** for `crm`, `finance`, and `inventory` domains (previously ecommerce only).
+- **Docs site** (MkDocs Material) with getting-started, CLI, data-sources, checks, rules,
+  baselines, suppressions, MCP, security, AI/privacy, and CI guides; docs CI workflow.
+- New install extras: `sql`, `excel`, `parquet`, `docs`.
+
+### Added (initial implementation)
 - Initial implementation of the BizDataDoctor engine, CLI, Python SDK, and MCP server.
 - **CLI** commands: `doctor` (alias `scan`), `profile`, `validate`, `infer`, `compare`,
   `sample-data`, `rules list`, `version`, `mcp serve`.

@@ -1,0 +1,43 @@
+site_name: BizDataDoctor
+site_description: Open-source business data health checker and MCP server.
+repo_url: https://github.com/okyke/bizdata-doctor
+repo_name: okyke/bizdata-doctor
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: green
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      primary: green
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - tables
+  - toc:
+      permalink: true
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - CLI Reference: cli-reference.md
+  - Data Sources: data-sources.md
+  - Checks & Dimensions: checks.md
+  - YAML Rules: rules-yaml.md
+  - Baselines & Drift: baselines.md
+  - Suppressions: suppressions.md
+  - MCP Server: mcp-server.md
+  - MCP Security: mcp-security.md
+  - AI & Privacy: ai-privacy.md
+  - CI / Integration: ci-integration.md
+  - Security: security.md

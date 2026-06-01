@@ -9,6 +9,7 @@ import typer
 from rich.console import Console
 
 from ..connectors.base import SourceError
+from ..core.baseline import BaselineError
 from ..core.constants import (
     EXIT_GATE_FAILED,
     EXIT_INTERNAL,
@@ -17,6 +18,7 @@ from ..core.constants import (
     EXIT_USAGE,
 )
 from ..core.models import Severity
+from ..core.suppressions import SuppressionError
 from ..reports import render
 from ..reports.terminal import render_terminal
 from ..rules.parser import RulesError, list_rule_packs, validate_rules_file
@@ -64,7 +66,9 @@ def _emit(result, fmt: str, output: str | None) -> None:
 
 @app.command()
 def doctor(
-    source: str = typer.Argument(..., help="Path to a dataset (csv/tsv/json/parquet/xlsx) or '-'."),
+    source: str = typer.Argument(
+        ..., help="Path/URI of a dataset (csv/json/parquet/xlsx/duckdb/SQL) or '-'."
+    ),
     business_domain: str = typer.Option("generic", "--business-domain", "-d"),
     rules: str | None = typer.Option(None, "--rules", help="YAML rules file."),
     fmt: str = typer.Option("tty", "--format", "-f", help="tty|json|md|html|sarif|junit"),
@@ -72,6 +76,13 @@ def doctor(
     fail_on: str = typer.Option("critical", "--fail-on", help="critical|high|medium|low|none"),
     min_score: int | None = typer.Option(None, "--min-score", min=0, max=100),
     sample: int | None = typer.Option(None, "--sample", help="Scan only the first N rows."),
+    table: str | None = typer.Option(None, "--table", help="Table name (SQL/DuckDB sources)."),
+    query: str | None = typer.Option(
+        None, "--query", help="Read-only SELECT (SQL/DuckDB sources)."
+    ),
+    baseline: str | None = typer.Option(None, "--baseline", help="Prior JSON result for drift."),
+    suppressions: str | None = typer.Option(None, "--suppressions", help=".bizdataignore path."),
+    no_suppress: bool = typer.Option(False, "--no-suppress", help="Ignore any .bizdataignore."),
     ai: bool = typer.Option(False, "--ai", help="Enable AI summary (off by default)."),
     allow_row_samples: bool = typer.Option(False, "--allow-row-samples"),
 ) -> None:
@@ -85,14 +96,22 @@ def doctor(
             business_domain=business_domain,
             rules_path=rules,
             sample=sample,
+            table=table,
+            query=query,
             include_ai_summary=ai,
             allow_row_samples=allow_row_samples,
+            suppress=not no_suppress,
+            suppressions_path=suppressions,
+            baseline_path=baseline,
         )
     except SourceError as exc:
         err.print(f"[red]Source error:[/] {exc}")
         raise typer.Exit(EXIT_SOURCE) from exc
     except RulesError as exc:
         err.print(f"[red]Rules error:[/] {exc}")
+        raise typer.Exit(EXIT_USAGE) from exc
+    except (BaselineError, SuppressionError) as exc:
+        err.print(f"[red]Configuration error:[/] {exc}")
         raise typer.Exit(EXIT_USAGE) from exc
     except Exception as exc:  # noqa: BLE001
         err.print(f"[red]Internal error:[/] {exc}")
@@ -240,6 +259,12 @@ def mcp_cmd(
     enable_write_tools: bool = typer.Option(False, "--enable-write-tools"),
     enable_ai: bool = typer.Option(False, "--enable-ai"),
     allow_row_samples: bool = typer.Option(False, "--allow-row-samples"),
+    auth_token: str | None = typer.Option(
+        None,
+        "--auth-token",
+        help="Bearer token required for non-loopback HTTP.",
+        envvar="BIZDATA_MCP_AUTH_TOKEN",
+    ),
 ) -> None:
     """Start the MCP server (PRD §9)."""
     if action != "serve":
@@ -253,16 +278,21 @@ def mcp_cmd(
         )
         raise typer.Exit(EXIT_USAGE) from exc
     dirs = allowed_dir or [str(Path.cwd())]
-    serve(
-        transport=transport,
-        host=host,
-        port=port,
-        allowed_dirs=dirs,
-        read_only=read_only,
-        enable_write_tools=enable_write_tools,
-        enable_ai=enable_ai,
-        allow_row_samples=allow_row_samples,
-    )
+    try:
+        serve(
+            transport=transport,
+            host=host,
+            port=port,
+            allowed_dirs=dirs,
+            read_only=read_only,
+            enable_write_tools=enable_write_tools,
+            enable_ai=enable_ai,
+            allow_row_samples=allow_row_samples,
+            auth_token=auth_token,
+        )
+    except ValueError as exc:  # e.g. non-loopback bind without a token
+        err.print(f"[red]Refused:[/] {exc}")
+        raise typer.Exit(EXIT_USAGE) from exc
 
 
 def main() -> None:

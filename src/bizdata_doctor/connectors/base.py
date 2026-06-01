@@ -21,7 +21,19 @@ class Connector(ABC):
     def can_handle(self, source: str) -> bool: ...
 
     @abstractmethod
-    def read(self, source: str, *, sample: int | None = None) -> pd.DataFrame: ...
+    def read(
+        self,
+        source: str,
+        *,
+        sample: int | None = None,
+        table: str | None = None,
+        query: str | None = None,
+    ) -> pd.DataFrame:
+        """Read a source into a DataFrame.
+
+        ``table``/``query`` are honored by database connectors and ignored by file
+        connectors (which raise if both are supplied, to fail fast on misuse).
+        """
 
     @staticmethod
     def dataset_name(source: str) -> str:

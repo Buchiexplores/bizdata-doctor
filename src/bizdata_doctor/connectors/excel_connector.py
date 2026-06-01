@@ -15,7 +15,14 @@ class ExcelConnector(Connector):
     def can_handle(self, source: str) -> bool:
         return source.lower().endswith((".xlsx", ".xls"))
 
-    def read(self, source: str, *, sample: int | None = None) -> pd.DataFrame:
+    def read(
+        self,
+        source: str,
+        *,
+        sample: int | None = None,
+        table: str | None = None,
+        query: str | None = None,
+    ) -> pd.DataFrame:
         path = Path(source)
         if not path.exists():
             raise SourceError(f"File not found: {source}")

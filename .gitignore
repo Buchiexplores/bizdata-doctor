@@ -27,3 +27,6 @@ reports/
 *.report.json
 *.report.md
 *.report.html
+
+# MkDocs build
+site/

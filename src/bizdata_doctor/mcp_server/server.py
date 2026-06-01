@@ -256,6 +256,10 @@ def build_server(config: MCPConfig):
     return mcp
 
 
+def _is_loopback(host: str) -> bool:
+    return host in ("127.0.0.1", "::1", "localhost")
+
+
 def serve(
     *,
     transport: str = "stdio",
@@ -266,6 +270,7 @@ def serve(
     enable_write_tools: bool = False,
     enable_ai: bool = False,
     allow_row_samples: bool = False,
+    auth_token: str | None = None,
 ) -> None:
     config = MCPConfig(
         allowed_dirs=allowed_dirs or [],
@@ -273,11 +278,31 @@ def serve(
         enable_write_tools=enable_write_tools,
         enable_ai=enable_ai,
         allow_row_samples=allow_row_samples,
+        auth_token=auth_token,
     )
     mcp = build_server(config)
     if transport == "http":
+        # Require a token whenever bound to a non-loopback interface (PRD S-13).
+        if not _is_loopback(host) and not auth_token:
+            raise ValueError(
+                "Refusing to bind to a non-loopback host without --auth-token. "
+                "Provide a token or bind to 127.0.0.1."
+            )
         mcp.settings.host = host
         mcp.settings.port = port
-        mcp.run(transport="streamable-http")
+        if auth_token:
+            run_http_with_auth(mcp, host=host, port=port, token=auth_token)
+        else:
+            mcp.run(transport="streamable-http")
     else:
         mcp.run(transport="stdio")
+
+
+def run_http_with_auth(mcp, *, host: str, port: int, token: str) -> None:
+    """Serve the streamable-HTTP ASGI app behind bearer-token middleware."""
+    import uvicorn
+
+    from .http_auth import BearerTokenMiddleware
+
+    app = BearerTokenMiddleware(mcp.streamable_http_app(), token)
+    uvicorn.run(app, host=host, port=port, log_level="info")

@@ -13,3 +13,4 @@ class MCPConfig:
     enable_ai: bool = False
     allow_row_samples: bool = False
     report_dir: str | None = None
+    auth_token: str | None = None  # required for non-loopback HTTP (PRD S-13)

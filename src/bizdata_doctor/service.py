@@ -14,15 +14,22 @@ import pandas as pd
 from .ai.summarizer import generate_summary
 from .checks.base import ScanContext, load_all_checks, run_all
 from .compare.reconciler import compare_datasets as _compare
-from .connectors.registry import load_dataframe
+from .connectors.registry import dataset_name_for, load_dataframe
+from .core.baseline import diff_against_baseline, load_baseline
 from .core.models import (
     CompareResult,
     DatasetProfile,
+    Finding,
     RunMetadata,
     ScanResult,
 )
 from .core.profiler import profile_dataset
 from .core.scoring import compute_health_score
+from .core.suppressions import (
+    SuppressionSet,
+    apply_suppressions,
+    discover_suppressions,
+)
 from .rules.infer import infer_rules_yaml
 from .rules.models import RuleSet
 from .rules.parser import load_rule_pack, load_rules_file
@@ -62,6 +69,8 @@ def scan_dataframe(
     redact: bool = True,
     include_ai_summary: bool = False,
     allow_row_samples: bool = False,
+    suppressions: SuppressionSet | None = None,
+    baseline: ScanResult | None = None,
 ) -> ScanResult:
     """Core scan path. Pure given inputs (AI summary excepted)."""
     profile = profile_dataset(df, name, source_type)
@@ -73,6 +82,17 @@ def scan_dataframe(
         redact=redact,
     )
     findings = run_all(ctx)
+
+    # Baseline drift findings (schema/volume/score) join the regular findings (PRD F-CHK-5).
+    if baseline is not None:
+        interim = _assemble(profile, findings, business_domain, rules_applied, df)
+        findings = findings + diff_against_baseline(interim, baseline)
+
+    # Drop suppressed/baselined findings before scoring (PRD F-OUT-3).
+    suppressed_count = 0
+    if suppressions is not None:
+        findings, suppressed_count = apply_suppressions(findings, suppressions)
+
     findings.sort(key=lambda f: (f.severity.rank, f.affected_pct), reverse=True)
     score = compute_health_score(findings)
 
@@ -102,6 +122,7 @@ def scan_dataframe(
         source_fingerprint=_fingerprint(df),
         ai_provider=ai_provider,
         ai_model=ai_model,
+        suppressed_count=suppressed_count,
     )
     return ScanResult(
         dataset=profile,
@@ -113,24 +134,59 @@ def scan_dataframe(
     )
 
 
+def _assemble(
+    profile: DatasetProfile,
+    findings: list[Finding],
+    business_domain: str,
+    rules_applied: bool,
+    df: pd.DataFrame,
+) -> ScanResult:
+    """Build an interim ScanResult (pre-drift) so baseline diffing can read score/profile."""
+    return ScanResult(
+        dataset=profile,
+        health_score=compute_health_score(findings),
+        findings=findings,
+        metadata=RunMetadata(
+            tool_version=TOOL_VERSION,
+            business_domain=business_domain,
+            rules_applied=rules_applied,
+            source_fingerprint=_fingerprint(df),
+        ),
+    )
+
+
 def scan_dataset(
     source: str,
     *,
     business_domain: str = "generic",
     rules_path: str | None = None,
     sample: int | None = None,
+    table: str | None = None,
+    query: str | None = None,
     redact: bool = True,
     include_ai_summary: bool = False,
     allow_row_samples: bool = False,
+    suppress: bool = True,
+    suppressions_path: str | None = None,
+    baseline_path: str | None = None,
 ) -> ScanResult:
     """Load a source and scan it. Raises SourceError / RulesError on bad input."""
-    df, source_type = load_dataframe(source, sample=sample)
+    df, source_type = load_dataframe(source, sample=sample, table=table, query=query)
     rules, applied = _resolve_rules(business_domain, rules_path)
-    from .connectors.base import Connector
+
+    suppressions: SuppressionSet | None = None
+    if suppressions_path:
+        from .core.suppressions import load_suppressions
+
+        suppressions = load_suppressions(suppressions_path)
+    elif suppress:
+        suppressions = discover_suppressions()
+
+    baseline = load_baseline(baseline_path) if baseline_path else None
 
     return scan_dataframe(
         df,
-        name=Connector.dataset_name(source),
+        name=dataset_name_for(source),
         source_type=source_type,
         business_domain=business_domain,
         rules=rules,
@@ -138,23 +194,28 @@ def scan_dataset(
         redact=redact,
         include_ai_summary=include_ai_summary,
         allow_row_samples=allow_row_samples,
+        suppressions=suppressions,
+        baseline=baseline,
     )
 
 
-def profile_source(source: str, *, sample: int | None = None) -> DatasetProfile:
-    df, source_type = load_dataframe(source, sample=sample)
-    from .connectors.base import Connector
-
-    return profile_dataset(df, Connector.dataset_name(source), source_type)
+def profile_source(
+    source: str, *, sample: int | None = None, table: str | None = None, query: str | None = None
+) -> DatasetProfile:
+    df, source_type = load_dataframe(source, sample=sample, table=table, query=query)
+    return profile_dataset(df, dataset_name_for(source), source_type)
 
 
 def infer_rules_for_source(
-    source: str, *, business_domain: str = "generic", sample: int | None = None
+    source: str,
+    *,
+    business_domain: str = "generic",
+    sample: int | None = None,
+    table: str | None = None,
+    query: str | None = None,
 ) -> str:
-    df, _ = load_dataframe(source, sample=sample)
-    from .connectors.base import Connector
-
-    return infer_rules_yaml(df, Connector.dataset_name(source), business_domain)
+    df, _ = load_dataframe(source, sample=sample, table=table, query=query)
+    return infer_rules_yaml(df, dataset_name_for(source), business_domain)
 
 
 def compare_sources(

@@ -113,6 +113,7 @@ class RunMetadata(BaseModel):
     source_fingerprint: str | None = None
     ai_provider: str | None = None
     ai_model: str | None = None
+    suppressed_count: int = 0
     generated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 

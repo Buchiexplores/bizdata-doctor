@@ -21,9 +21,10 @@ License: **Apache-2.0**.
 ## Install
 
 ```bash
-pip install bizdata-doctor          # core
+pip install bizdata-doctor          # core (CSV/JSON/Parquet/Excel)
 pip install "bizdata-doctor[mcp]"   # + MCP server
-pip install "bizdata-doctor[all]"   # + MCP + AI
+pip install "bizdata-doctor[sql]"   # + Postgres/MySQL/SQLite/DuckDB
+pip install "bizdata-doctor[all]"   # everything (mcp + ai + sql + excel + parquet)
 ```
 
 ## Quickstart (CLI)
@@ -47,7 +48,23 @@ bizdata-doctor infer orders.csv -d ecommerce -o orders.rules.yml
 
 # Compare two exports (reconciliation)
 bizdata-doctor compare orders.csv payments.csv --left-key order_id --right-key order_id
+
+# Scan a database table or query (read-only)
+bizdata-doctor doctor "postgresql://user:pass@host/db" --table public.orders -d ecommerce
+
+# Track drift against a prior run
+bizdata-doctor doctor orders.csv -f json -o baseline.json
+bizdata-doctor doctor orders.csv --baseline baseline.json
 ```
+
+### Databases, baselines & suppressions
+
+- **Databases** (`[sql]` extra): Postgres, MySQL, SQLite, DuckDB via `--table`/`--query` —
+  read-only, identifier-validated, credentials never logged.
+- **Baselines**: pass a prior JSON result with `--baseline` to detect schema drift, volume
+  anomalies, and score regressions.
+- **Suppressions**: a `.bizdataignore` file suppresses accepted findings (with a required reason
+  and optional expiry) so they don't trip the gate.
 
 ### Exit codes (CI contract)
 
