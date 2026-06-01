@@ -10,6 +10,10 @@ CI/CD, Docker, and **any MCP-compatible AI assistant**.
 
 It answers one question: **"Can I trust this business data?"**
 
+> **Under development** — This codebase is still being actively developed. APIs, CLI options,
+> and report formats may change before a stable release. Pin a version in production and
+> watch releases for breaking changes.
+
 - **Local-first & private by default** — no data leaves your machine unless you explicitly enable AI.
 - **Three surfaces, one engine** — CLI, Python SDK, and a first-class MCP server share the same core.
 - **CI-ready** — exit codes, quality gates, and SARIF/JUnit output.
