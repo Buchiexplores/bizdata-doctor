@@ -7,7 +7,13 @@ build/
 dist/
 .venv/
 venv/
+
+# Secrets / local env
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 
 # Tooling
 .pytest_cache/
@@ -21,12 +27,21 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
+*.swp
 
-# BizDataDoctor outputs
-reports/
+# BizDataDoctor report outputs (anchored to repo root so the source
+# package src/bizdata_doctor/reports/ is NOT ignored)
+/reports/
 *.report.json
 *.report.md
 *.report.html
+*.sarif
 
 # MkDocs build
 site/
+
+# Internal product / planning docs — not for the public repo
+PRD.md
+/BizDataDoctor Product Requirements.pdf
+*.prd.md
+docs/internal/

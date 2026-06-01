@@ -141,5 +141,6 @@ make lint    # ruff
 make type    # mypy
 ```
 
-See [PRD.md](PRD.md) for the full product requirements, [SECURITY.md](SECURITY.md) for the security
-policy, and [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
+See the [documentation site](https://github.com/okyke/bizdata-doctor) for full usage,
+[SECURITY.md](SECURITY.md) for the security policy, and [CONTRIBUTING.md](CONTRIBUTING.md) to
+contribute.
