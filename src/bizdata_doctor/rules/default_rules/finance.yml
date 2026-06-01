@@ -1,0 +1,38 @@
+schema_version: "1.0"
+business_domain: finance
+description: Rules for invoices, payments, ledgers, and reconciliation.
+primary_key: invoice_id
+thresholds:
+  max_null_percentage: 0.02
+  max_duplicate_percentage: 0.0
+columns:
+  invoice_id:
+    type: string
+    required: true
+    unique: true
+  customer_id:
+    type: string
+    required: true
+  amount:
+    type: number
+    required: true
+    min: 0
+  invoice_date:
+    type: date
+    required: true
+    no_future_dates: true
+  due_date:
+    type: date
+    required: true
+  status:
+    type: string
+    allowed_values: [draft, sent, paid, overdue, void]
+business_rules:
+  - name: paid_invoices_must_have_payment_id
+    when:
+      column: status
+      equals: paid
+    then:
+      column: payment_id
+      required: true
+    severity: critical

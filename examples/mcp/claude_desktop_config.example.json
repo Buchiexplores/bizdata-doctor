@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "bizdata-doctor": {
+      "command": "bizdata-doctor",
+      "args": [
+        "mcp",
+        "serve",
+        "--transport",
+        "stdio",
+        "--allowed-dir",
+        "/absolute/path/to/business-data",
+        "--read-only"
+      ]
+    }
+  }
+}

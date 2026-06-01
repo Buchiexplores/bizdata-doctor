@@ -1,0 +1,38 @@
+schema_version: "1.0"
+business_domain: ecommerce
+description: Rules for orders, customers, payments, refunds, and product data.
+primary_key: order_id
+thresholds:
+  max_null_percentage: 0.05
+  max_duplicate_percentage: 0.0
+columns:
+  order_id:
+    type: string
+    required: true
+    unique: true
+  customer_id:
+    type: string
+    required: true
+  customer_email:
+    type: email
+    required: false
+  order_total:
+    type: number
+    required: true
+    min: 0
+  order_date:
+    type: date
+    required: true
+    no_future_dates: true
+  status:
+    type: string
+    allowed_values: [pending, paid, refunded, cancelled]
+business_rules:
+  - name: paid_orders_must_have_payment_id
+    when:
+      column: status
+      equals: paid
+    then:
+      column: payment_id
+      required: true
+    severity: critical

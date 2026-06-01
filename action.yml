@@ -1,0 +1,47 @@
+name: "BizDataDoctor"
+description: "Scan a business dataset for data-quality issues and gate the build."
+branding:
+  icon: "activity"
+  color: "green"
+inputs:
+  source:
+    description: "Path to the dataset to scan."
+    required: true
+  business-domain:
+    description: "generic|ecommerce|crm|finance|inventory"
+    required: false
+    default: "generic"
+  rules:
+    description: "Path to a YAML rules file."
+    required: false
+    default: ""
+  fail-on:
+    description: "critical|high|medium|low|none"
+    required: false
+    default: "critical"
+  min-score:
+    description: "Minimum health score (0-100). Empty to disable."
+    required: false
+    default: ""
+  sarif-file:
+    description: "Where to write a SARIF report for code scanning."
+    required: false
+    default: "bizdata-doctor.sarif"
+runs:
+  using: "composite"
+  steps:
+    - name: Install BizDataDoctor
+      shell: bash
+      run: pip install bizdata-doctor
+    - name: Scan
+      shell: bash
+      run: |
+        ARGS=("${{ inputs.source }}" "-d" "${{ inputs.business-domain }}" "--fail-on" "${{ inputs.fail-on }}")
+        if [ -n "${{ inputs.rules }}" ]; then ARGS+=("--rules" "${{ inputs.rules }}"); fi
+        if [ -n "${{ inputs.min-score }}" ]; then ARGS+=("--min-score" "${{ inputs.min-score }}"); fi
+        bizdata-doctor doctor "${ARGS[@]}" --format sarif -o "${{ inputs.sarif-file }}"
+    - name: Upload SARIF
+      if: always()
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}

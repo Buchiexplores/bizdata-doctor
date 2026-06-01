@@ -1,0 +1,7 @@
+- id: bizdata-doctor
+  name: BizDataDoctor data health check
+  description: Scan changed datasets for data-quality issues before commit.
+  entry: bizdata-doctor doctor
+  language: python
+  files: \.(csv|tsv|json|ndjson|parquet|xlsx)$
+  args: ["--fail-on", "critical"]

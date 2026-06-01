@@ -1,0 +1,8 @@
+schema_version: "1.0"
+business_domain: generic
+description: Baseline data-quality expectations for any tabular business dataset.
+thresholds:
+  max_null_percentage: 0.05
+  max_duplicate_percentage: 0.0
+columns: {}
+business_rules: []

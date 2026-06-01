@@ -1,0 +1,28 @@
+schema_version: "1.0"
+business_domain: inventory
+description: Rules for SKUs, stock levels, and warehouse movements.
+primary_key: sku
+thresholds:
+  max_null_percentage: 0.02
+  max_duplicate_percentage: 0.0
+columns:
+  sku:
+    type: string
+    required: true
+    unique: true
+  product_name:
+    type: string
+    required: true
+  quantity_on_hand:
+    type: number
+    required: true
+    min: 0
+  reorder_level:
+    type: number
+    required: false
+    min: 0
+  last_counted_at:
+    type: date
+    required: false
+    no_future_dates: true
+business_rules: []

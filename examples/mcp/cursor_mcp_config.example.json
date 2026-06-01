@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "bizdata-doctor": {
+      "command": "uv",
+      "args": [
+        "run",
+        "bizdata-doctor",
+        "mcp",
+        "serve",
+        "--transport",
+        "stdio",
+        "--allowed-dir",
+        "./examples",
+        "--read-only"
+      ]
+    }
+  }
+}
